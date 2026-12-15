@@ -1,0 +1,3 @@
+# Engine test scenarios — Alpha 0.3.1
+
+Primary visual and statistical fixture: Lech Poznań vs Legia Warszawa. Initial symmetric synthetic team strength 75/100, 4-4-2 both sides; these are design targets, not verified real ratings or implemented engine parameters. Test home/away reversal, asymmetric strengths and tactical variations separately. Run 100 seeded matches per configuration, then 1000 for accepted configurations. Prioritize match engine and mobile rendering; defer lower leagues, academy, scouting and career integration. Preserve upstream baseline and production main. No real roster or badge assets assumed licensed.
