@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm ci
+      - run: npm install --no-audit --no-fund
       - run: npm run build
       - run: npm test
       - run: npm run sim:batch -- '{"iterations":100,"seed":42,"headless":true}'
@@ -31,3 +31,8 @@ jobs:
             simulations/output/
             build/
             LICENSE
+            package-lock.json
+            html/
+            assets/
+            presets/
+            index.html
