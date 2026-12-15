@@ -1,0 +1,33 @@
+name: Engine Lab benchmark
+on:
+  push:
+    branches: [engine-lab]
+    paths: ['.github/workflows/engine-benchmark.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: haeretici/soccer-js
+          ref: 38970e0dade0865078c9e84bc1ecfd72aaa02fde
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - run: npm run sim:batch -- '{"iterations":100,"seed":42,"headless":true}'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: engine-lab-results
+          path: |
+            simulations/output/
+            build/
+            LICENSE
