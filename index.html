@@ -1,0 +1,187 @@
+ 
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Next Gen Football</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b141b;color:#edf5f5;font:16px system-ui}
+main{max-width:600px;margin:auto;padding:16px 16px 110px}
+h1{font-size:26px}h2{font-size:20px}
+small{color:#91a7af}
+section{background:#152630;border:1px solid #30434b;border-radius:16px;padding:16px;margin:12px 0}
+button,select{font:inherit;border:0;border-radius:10px;padding:13px;background:#253d48;color:white;margin:5px 0}
+select{width:100%}
+.primary{background:#a5f36c;color:#102017;font-weight:bold;width:100%}
+nav{position:fixed;bottom:0;left:0;right:0;background:#13232d;display:flex;justify-content:center;flex-wrap:wrap;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav button{font-size:12px;padding:10px;margin:2px}
+strong{color:#a5f36c}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{text-align:left;padding:9px 3px;border-bottom:1px solid #30434b}
+canvas{width:100%;border-radius:10px}
+button:disabled{opacity:.5}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script>
+const leagues=[
+['Ekstraklasa','Legia Warszawa','Lech Poznan','Rakow Czestochowa','Jagiellonia','Pogon Szczecin','Gornik Zabrze'],
+['I liga','Slask Wroclaw','Wisla Krakow','Ruch Chorzow','Polonia Warszawa','LKS Lodz','GKS Tychy'],
+['II liga','Zaglebie Sosnowiec','Chojniczanka','Kalisz','Podbeskidzie','Olimpia Grudziadz','Hutnik Krakow'],
+['III liga','Miedz II Legnica','Lechia Zielona Gora','Gornik Polkowice','Sleza Wroclaw','Carina Gubin','Stilon Gorzow'],
+['IV liga dolnoslaska','Odra Olawa','Barycz Sulow','Piast Zmigrod','Gornik Walbrzych','Moto-Jelcz Olawa','Polonia Sroda Slaska']
+];
+const roles=['Menedzer','Trener U-21','Trener U-19','Trener U-17','Dyrektor akademii','Skaut'];
+const groups=['Seniorzy','U-21','U-19','U-17'];
+const names=['Jakub','Kacper','Adam','Michal','Filip','Jan','Oskar','Mateusz'];
+const surnames=['Nowak','Kowalski','Lis','Wojcik','Mazur','Krol','Zajac'];
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const app=document.getElementById('app');
+const nav=document.getElementById('nav');
+let s=null,tab='Klub',timer=null;
+try{s=JSON.parse(localStorage.ngfMobile)}catch(e){}
+function save(){
+try{localStorage.ngfMobile=JSON.stringify(s)}catch(e){}
+}
+function player(age,skill){
+return {name:names[rnd(0,7)]+' '+surnames[rnd(0,6)],age,skill,pot:Math.min(96,skill+rnd(10,38))};
+}
+function setup(){
+nav.innerHTML='';
+app.innerHTML=`<small>ALPHA 0.1 | MOBILE EDITION</small>
+<h1>NEXT GEN <strong>FOOTBALL</strong></h1>
+<section><h2>Nowa kariera</h2>
+Liga<select id="league" onchange="clubs()">${leagues.map((l,i)=>`<option value="${i}" ${i===4?'selected':''}>${l[0]}</option>`)}</select>
+Klub<select id="club"></select>
+Rola<select id="role">${roles.map(r=>`<option>${r}</option>`)}</select>
+<button class="primary" onclick="start()">Rozpocznij kariere</button></section>
+<small>Wersja demonstracyjna. Fikcyjne kadry.</small>`;
+clubs();
+}
+function clubs(){
+document.getElementById('club').innerHTML=leagues[+document.getElementById('league').value].slice(1).map(c=>`<option>${c}</option>`).join('');
+}
+function start(){
+let l=+document.getElementById('league').value;
+let c=document.getElementById('club').value;
+let r=document.getElementById('role').value;
+s={l,c,r,cash:100000*(5-l),active:r.startsWith('Trener')?r.slice(7):'Seniorzy',teams:{},tables:{},weeks:{},reports:[],news:'Witaj w klubie!'};
+groups.forEach((k,i)=>{
+s.teams[k]=Array.from({length:18},()=>player(i?rnd(15,21-i):rnd(18,34),70-l*8-i*4+rnd(-5,5)));
+s.tables[k]=leagues[l].slice(1).map(n=>({n,p:0,m:0,g:0,a:0}));
+s.weeks[k]=0;
+});
+save();render();
+}
+function opponent(){
+let a=leagues[s.l].slice(1).filter(n=>n!==s.c);
+return a[s.weeks[s.active]%a.length];
+}
+function go(t){
+if(timer)return;
+tab=t;render();
+}
+function render(){
+if(!s)return setup();
+nav.innerHTML=['Klub','Sklad','Mecz','Liga','Skauting','Akademia'].map(t=>`<button onclick="go('${t}')" style="${t===tab?'color:#a5f36c':''}">${t}</button>`).join('');
+let h=`<small>NEXT GEN FOOTBALL | ALPHA 0.1</small><h1>${s.c}</h1>
+<small>${leagues[s.l][0]} | ${s.r}</small>
+<select onchange="s.active=this.value;save();render()">${groups.map(k=>`<option ${k===s.active?'selected':''}>${k}</option>`)}</select>`;
+if(tab==='Klub')h+=`<section><small>BUDZET</small><h1><strong>${s.cash.toLocaleString('pl')} zl</strong></h1>${s.news}</section>
+<section><small>NASTEPNY MECZ</small><h2>${s.c} - ${opponent()}</h2><button class="primary" onclick="go('Mecz')">Rozegraj spotkanie</button></section>
+<button onclick="resetGame()">Nowa kariera</button>`;
+if(tab==='Sklad')h+=`<section><h2>Kadra ${s.active}</h2><table><tr><th>Zawodnik</th><th>Wiek</th><th>OVR</th></tr>${s.teams[s.active].map(p=>`<tr><td>${p.name}</td><td>${p.age}</td><td>${p.skill}</td></tr>`).join('')}</table></section>`;
+if(tab==='Liga')h+=`<section><h2>Tabela ligowa</h2><table><tr><th>#</th><th>Klub</th><th>M</th><th>BR</th><th>PKT</th></tr>${[...s.tables[s.active]].sort((a,b)=>b.p-a.p||(b.g-b.a)-(a.g-a.a)).map((p,i)=>`<tr style="${p.n===s.c?'color:#a5f36c':''}"><td>${i+1}</td><td>${p.n}</td><td>${p.m}</td><td>${p.g}:${p.a}</td><td>${p.p}</td></tr>`).join('')}</table></section>`;
+if(tab==='Skauting')h+=`<section><h2>Odkrywaj talenty</h2><button class="primary" onclick="scout()">Wyslij skauta - 2000 zl</button></section>${s.reports.map((p,i)=>`<section><h2>${p.name}</h2>Wiek: ${p.age}<p>OVR: ${p.skill} | Potencjal: ${p.pot-5}-${Math.min(99,p.pot+5)}</p><button onclick="sign(${i})">Pozyskaj - 5000 zl</button></section>`).join('')}`;
+if(tab==='Akademia')h+=`<section><h2>Rozwoj mlodziezy</h2><button class="primary" onclick="train()">Trening - 3000 zl</button></section>${groups.slice(1).map(k=>`<section><h2>${k}</h2>${s.teams[k].slice(0,5).map((p,i)=>`<p>${p.name} | OVR ${p.skill}<br><button onclick="promote('${k}',${i})">Awansuj zawodnika</button></p>`).join('')}<button onclick="s.active='${k}';go('Sklad')">Zobacz kadre</button></section>`).join('')}`;
+if(tab==='Mecz')h+=`<section><small>${s.c} - ${opponent()}</small><h1 id="score" style="text-align:center">0 : 0</h1><canvas id="pitch" width="600" height="360"></canvas><p id="minute">0' | Przed meczem</p><select id="tactic"><option value="0">Zrownowazona</option><option value="1">Ofensywna</option><option value="-1">Defensywna</option></select><button id="play" class="primary" onclick="match()">Rozegraj mecz</button></section>`;
+app.innerHTML=h;
+if(tab==='Mecz')draw(0);
+}
+function resetGame(){
+if(confirm('Usunac kariere?')){
+localStorage.removeItem('ngfMobile');s=null;setup();
+}}
+function scout(){
+if(s.cash<2000)return alert('Za malo srodkow');
+s.cash-=2000;s.reports.push(player(rnd(15,19),rnd(30,55)));save();render();
+}
+function sign(i){
+if(s.cash<5000)return alert('Za malo srodkow');
+let p=s.reports.splice(i,1)[0];
+s.cash-=5000;s.teams[p.age<=16?'U-17':'U-19'].push(p);save();render();
+}
+function train(){
+if(s.cash<3000)return alert('Za malo srodkow');
+s.cash-=3000;
+groups.slice(1).forEach(k=>s.teams[k].forEach(p=>{if(Math.random()<.5)p.skill=Math.min(p.pot,p.skill+1)}));
+save();render();
+}
+function promote(k,i){
+if(s.teams[k].length<=11)return alert('Zostaw minimum 11 graczy');
+let p=s.teams[k].splice(i,1)[0];
+s.teams[groups[groups.indexOf(k)-1]].push(p);save();render();
+}
+function draw(t){
+let x=document.getElementById('pitch').getContext('2d');
+x.fillStyle='#25643e';x.fillRect(0,0,600,360);
+for(let i=0;i<8;i++){x.fillStyle=i%2?'#ffffff0a':'#0000000a';x.fillRect(i*75,0,75,360)}
+x.strokeStyle='#d5ead9';x.lineWidth=2;
+x.strokeRect(15,15,570,330);
+x.beginPath();x.moveTo(300,15);x.lineTo(300,345);x.stroke();
+x.beginPath();x.arc(300,180,45,0,7);x.stroke();
+x.strokeRect(15,100,85,160);x.strokeRect(500,100,85,160);
+let f=[[35,180],[110,50],[110,135],[110,225],[110,310],[200,90],[200,180],[200,270],[280,60],[280,180],[280,300]];
+for(let side=0;side<2;side++)f.forEach(([a,b],i)=>{
+let xx=(side?600-a:a)+Math.sin(t*.15+i)*20*(i?1:0);
+let yy=b+Math.cos(t*.17+i)*14;
+x.beginPath();x.fillStyle=side?'#f7bc54':'#a5f36c';x.arc(xx,yy,10,0,7);x.fill();
+x.fillStyle='#13232d';x.font='11px sans-serif';x.textAlign='center';x.fillText(i+1,xx,yy+4);
+});
+x.beginPath();x.fillStyle='white';x.arc(300+Math.sin(t*.19)*210,180+Math.cos(t*.31)*125,5,0,7);x.fill();
+}
+function result(a,b,g,h){
+a.m++;b.m++;a.g+=g;a.a+=h;b.g+=h;b.a+=g;
+a.p+=g>h?3:g===h?1:0;b.p+=h>g?3:g===h?1:0;
+}
+function match(){
+if(timer)return;
+let t=0,g=0,h=0,o=opponent();
+let k=s.active;
+let a=[...s.teams[k]].sort((a,b)=>b.skill-a.skill).slice(0,11);
+let power=a.reduce((n,p)=>n+p.skill,0)/a.length;
+let enemy=70-s.l*8-groups.indexOf(k)*4;
+document.getElementById('play').disabled=true;
+app.querySelector('select').disabled=true;
+timer=setInterval(()=>{
+t++;draw(t);
+let tactic=+document.getElementById('tactic').value;
+if(t%5===0){
+if(Math.random()<Math.max(.02,.09+(power-enemy)/200+tactic*.025))g++;
+if(Math.random()<Math.max(.02,.09+(enemy-power)/200+tactic*.02))h++;
+}
+document.getElementById('score').textContent=g+' : '+h;
+document.getElementById('minute').textContent=t+"' | Mecz trwa";
+if(t===90){
+clearInterval(timer);timer=null;
+let table=s.tables[k];
+let me=table.find(p=>p.n===s.c),other=table.find(p=>p.n===o);
+result(me,other,g,h);
+let rest=table.filter(p=>p!==me&&p!==other);
+for(let i=0;i<rest.length;i+=2)result(rest[i],rest[i+1],rnd(0,3),rnd(0,3));
+s.news=s.c+' '+g+':'+h+' '+o;
+s.cash+=g>h?3500:1500;
+s.weeks[k]++;
+a.forEach(p=>{if(p.age<23&&Math.random()<.25)p.skill=Math.min(p.pot,p.skill+1)});
+save();tab='Klub';render();
+}
+},140);
+}
+render();
+</script>
+</body>
+</html>
